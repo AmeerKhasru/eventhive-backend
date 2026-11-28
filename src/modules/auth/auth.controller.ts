@@ -1,22 +1,13 @@
 import type { RequestHandler } from "express";
-import { passwordHelper } from "../../utils/passwordHelpers";
-import { pool } from "../../config/db";
+import { authService } from "./auth.service";
 
 
 
 const register: RequestHandler = async (req, res, next) => {
     try {
-        const { name, email, password, role } = req.body;
-        const hashedPassword = passwordHelper.hashPassword(password);
 
-        const result = await pool.query( `
-        INSERT INTO users (name, email, password, role)
-        VALUES ($1, $2, $3, $4)
-        RETURNING id, name, email, role, created_at, updated_at
-        `
-        ,
-        [name, email, hashedPassword, role],
-    );
+        const result = await authService.register(req.body);
+       
     res.send ({
         message: "User Registered Succesfully",
         data : result,
@@ -32,5 +23,5 @@ const register: RequestHandler = async (req, res, next) => {
     }
 }
 export const authController = {
-    register
+    register,
 }
