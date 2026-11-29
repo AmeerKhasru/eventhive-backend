@@ -12,7 +12,7 @@ const compareHash = async(plainPassword: string, hashPassword: string)=>{
 
 }
 
-export const passwordHelper = {
+export const passwordHelpers = {
     hashPassword,
     compareHash
 }
