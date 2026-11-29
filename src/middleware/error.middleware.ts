@@ -22,6 +22,13 @@ const errorHandler: ErrorRequestHandler = async (err, req, res, next) => {
     });
     return;
   }
+  if (customErr?.statusCode === 409 || customErr?.status === 409) {
+    res.status(409).json({
+      success: false,
+      message: "Email already registered",
+    });
+    return;
+  }
 
   res.status(500).json({
     success: false,

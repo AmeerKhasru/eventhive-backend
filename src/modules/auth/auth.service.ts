@@ -12,6 +12,19 @@ const createHttpError = (statusCode: number, message: string) => {
 const register = async (payLoad: IUser) => {
   const { name, email, role, password } = payLoad;
 
+  if (!name || !email || !password) {
+    throw createHttpError(400, "Validation failed");
+  }
+
+  const existingUser = await pool.query(
+    "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
+    [email]
+  );
+
+  if (existingUser.rows.length > 0) {
+    throw createHttpError(409, "Email already registered");
+  }
+
   const hashedPassword = await passwordHelpers.hashPassword(password);
 
   const result = await pool.query(
@@ -27,6 +40,10 @@ const register = async (payLoad: IUser) => {
 };
 
 const login = async (email: string, password: string) => {
+  if (!email || !password) {
+    throw createHttpError(400, "Validation failed");
+  }
+
   const isUserExist = await pool.query(
     "SELECT * FROM users WHERE email = $1",
     [email]
@@ -40,10 +57,6 @@ const login = async (email: string, password: string) => {
   if (!user || !isPasswordMatch) {
     throw createHttpError(401, "Invalid email or password");
   }
-
-  if (!email || !password) {
-  throw createHttpError(400, "Validation failed");
-}
 
   const token = jwtHelpers.generateToken({
     id: user.id,
@@ -60,7 +73,6 @@ const login = async (email: string, password: string) => {
     },
   };
 };
-
 
 export const authService = {
   register,
