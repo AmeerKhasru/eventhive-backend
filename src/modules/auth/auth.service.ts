@@ -1,50 +1,68 @@
 import { pool } from "../../config/db";
 import { jwtHelpers } from "../../utils/jwtHelpers";
-import { passwordHelpers } from '../../utils/passwordHelpers';
+import { passwordHelpers } from "../../utils/passwordHelpers";
 import type { IUser } from "./auth.interface";
 
-const register = async (payLoad : IUser)=>{
-
-    const {name, email , role, password} = payLoad;
-
-     const hashedPassword = await passwordHelpers.hashPassword(password);
-
-        const result = await pool.query( `
-        INSERT INTO users (name, email, password, role)
-        VALUES ($1, $2, $3, $4)
-        RETURNING id, name, email, role, created_at, updated_at
-        `
-        ,
-        [name, email, hashedPassword, role || "attendee"],
-    );
-    console.log("db result:", result);
-    return result.rows[0];
-    
-}
-
-const login = async(email : string, password : string) => {
-
-    const isUserExist = await pool.query(
-        "SELECT * FROM users WHERE email = $1",
-        [email]
-    );
-    const user = isUserExist.rows[0];
-    if (!user || !passwordHelpers.compareHash(password, user.password)){
-
-        const error = new Error("Invalid Email or Password");
-        throw error;
-        
-    }
-    const token = jwtHelpers.generateToken({
-        id :user.id,
-        email : user.email,
-        role :user.role
-    });
-
-    return {user , token};
+const createHttpError = (statusCode: number, message: string) => {
+  const error = new Error(message) as Error & { statusCode: number };
+  error.statusCode = statusCode;
+  return error;
 };
 
-export const authService = {
-    register,
-    login,
+const register = async (payLoad: IUser) => {
+  const { name, email, role, password } = payLoad;
+
+  const hashedPassword = await passwordHelpers.hashPassword(password);
+
+  const result = await pool.query(
+    `
+    INSERT INTO users (name, email, password, role)
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, name, email, role, created_at, updated_at
+    `,
+    [name, email, hashedPassword, role || "attendee"]
+  );
+
+  return result.rows[0];
+};
+
+const login = async (email: string, password: string) => {
+  const isUserExist = await pool.query(
+    "SELECT * FROM users WHERE email = $1",
+    [email]
+  );
+  const user = isUserExist.rows[0];
+
+  const isPasswordMatch = user
+    ? await passwordHelpers.compareHash(password, user.password)
+    : false;
+
+  if (!user || !isPasswordMatch) {
+    throw createHttpError(401, "Invalid email or password");
+  }
+
+  if (!email || !password) {
+  throw createHttpError(400, "Validation failed");
 }
+
+  const token = jwtHelpers.generateToken({
+    id: user.id,
+    role: user.role,
+  });
+
+  return {
+    token,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+  };
+};
+
+
+export const authService = {
+  register,
+  login,
+};
