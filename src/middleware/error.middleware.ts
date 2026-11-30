@@ -22,6 +22,13 @@ const errorHandler: ErrorRequestHandler = async (err, req, res, next) => {
     });
     return;
   }
+  if (customErr?.statusCode === 403 || customErr?.status === 403) {
+    res.status(403).json({
+      success: false,
+      message: "Forbidden access",
+    });
+    return;
+  }
   if (customErr?.statusCode === 409 || customErr?.status === 409) {
     res.status(409).json({
       success: false,
