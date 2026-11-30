@@ -3,7 +3,7 @@ import { eventService } from "./event.service";
 
 const createEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const organizerId = req.user!.id;
+    const organizerId = Number(req.user!.id);
     const data = await eventService.createEvent(organizerId, req.body);
 
     res.status(201).json({
@@ -55,42 +55,8 @@ const getEventById = async (
   }
 };
 
-const updateEvent = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const id = String(req.params.id);
-    const userId = req.user!.id;
-    const data = await eventService.updateEvent(id, userId, req.body);
-
-    res.status(200).json({
-      success: true,
-      message: "Event updated successfully",
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-const deleteEvent = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const id = String(req.params.id);
-    const userId = req.user!.id;
-    const data = await eventService.deleteEvent(id, userId);
-
-    res.status(200).json({
-      success: true,
-      message: "Event deleted successfully",
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
 export const eventController = {
   createEvent,
   getAllEvents,
   getEventById,
-  updateEvent,
-  deleteEvent,
 };

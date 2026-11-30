@@ -9,7 +9,7 @@ app.use(cors({origin: "http://localhost:4000/"}));
 app.use(express.json());
 app.use(express.urlencoded({extended :true}));
 app.use("/api/v1/auth/", authRouter);
-app.use("/api/v1/event/", eventRouter);
+app.use("/api/v1/events/", eventRouter);
 
 
 
