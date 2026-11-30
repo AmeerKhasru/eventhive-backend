@@ -1,6 +1,6 @@
 import { pool } from "./db";
 
-const createTableQuery = `
+const usersTableQuery = `
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
@@ -10,7 +10,9 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+`;
 
+const eventsTableQuery = `
 CREATE TABLE IF NOT EXISTS events (
   id SERIAL PRIMARY KEY,
   title VARCHAR(200) NOT NULL,
@@ -27,9 +29,24 @@ CREATE TABLE IF NOT EXISTS events (
 );
 `;
 
+const bookingsTableQuery = `
+CREATE TABLE IF NOT EXISTS bookings (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  attendee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tickets_booked INTEGER NOT NULL CHECK (tickets_booked > 0),
+  total_price NUMERIC(10,2) NOT NULL CHECK (total_price >= 0),
+  status VARCHAR(20) NOT NULL CHECK (status IN ('confirmed', 'cancelled')) DEFAULT 'confirmed',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`;
+
 export const initDatabase = async () => {
   try {
-    await pool.query(createTableQuery);
+    await pool.query(usersTableQuery);
+    await pool.query(eventsTableQuery);
+    await pool.query(bookingsTableQuery);
     console.log("Database tables created");
   } catch (error) {
     console.error("Failed to initialize database:", error);
