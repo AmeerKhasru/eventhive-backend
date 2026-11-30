@@ -36,10 +36,7 @@ const verifyAuth = (...allowedRoles: Array<"attendee" | "organizer">) => {
 
     next();
     } catch (error) {
-        if (
-      error instanceof jwt.JsonWebTokenError ||
-      error instanceof jwt.TokenExpiredError
-    ) {
+        if (error instanceof jwt.JsonWebTokenError ||error instanceof jwt.TokenExpiredError) {
       next(createAuthError(401, "Missing or invalid token"));
       return;
     }
