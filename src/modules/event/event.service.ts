@@ -1,5 +1,8 @@
 import { pool } from "../../config/db";
-import type { ICreateEventPayload } from "./event.interface";
+import type {
+  ICreateEventPayload,
+  IUpdateEventPayload,
+} from "./event.interface";
 
 const createHttpError = (statusCode: number, message: string) => {
   const error = new Error(message) as Error & { statusCode: number };
@@ -25,7 +28,10 @@ const isNonNegativeNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 const parseDate = (value: unknown) => {
-  const parsed = new Date(String(value));
+  if (typeof value !== "string" && !(value instanceof Date)) {
+    throw createHttpError(400, "Invalid event date");
+  }
+  const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     throw createHttpError(400, "Invalid event date");
   }
@@ -133,8 +139,194 @@ const getEventById = async (idParam: string) => {
   return result.rows[0];
 };
 
+const updateEvent = async (
+  idParam: string,
+  userId: number,
+  payload: IUpdateEventPayload
+) => {
+  const eventId = parseEventId(idParam);
+
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw createHttpError(400, "Validation failed");
+  }
+
+  const allowedKeys: (keyof IUpdateEventPayload)[] = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
+
+  const providedEntries = allowedKeys.filter(
+    (key) => payload[key] !== undefined
+  );
+
+  if (providedEntries.length === 0) {
+    throw createHttpError(400, "At least one updatable field is required");
+  }
+
+  const updates: { column: string; value: unknown }[] = [];
+
+  for (const key of providedEntries) {
+    const rawValue = payload[key];
+
+    if (
+      key === "title" ||
+      key === "description" ||
+      key === "category" ||
+      key === "location"
+    ) {
+      if (!isNonEmptyString(rawValue)) {
+        throw createHttpError(400, `Invalid ${key}`);
+      }
+      updates.push({ column: key, value: rawValue.trim() });
+    } else if (key === "date") {
+      const parsedDate = parseDate(rawValue);
+      updates.push({ column: "date", value: parsedDate.toISOString() });
+    } else if (key === "total_seats") {
+      if (!isPositiveInt(rawValue)) {
+        throw createHttpError(400, "Invalid total_seats");
+      }
+      updates.push({ column: "total_seats", value: rawValue });
+    } else if (key === "price") {
+      if (!isNonNegativeNumber(rawValue)) {
+        throw createHttpError(400, "Invalid price");
+      }
+      updates.push({ column: "price", value: rawValue });
+    }
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const existingResult = await client.query(
+      `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
+      [eventId]
+    );
+
+    if (existingResult.rows.length === 0) {
+      throw createHttpError(404, "Event not found");
+    }
+
+    const existingEvent = existingResult.rows[0];
+
+    if (Number(existingEvent.organizer_id) !== Number(userId)) {
+      throw createHttpError(403, "Forbidden access");
+    }
+
+    if (payload.total_seats !== undefined) {
+      const soldResult = await client.query(
+        `
+        SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
+        FROM bookings
+        WHERE event_id = $1 AND status = 'confirmed'
+        `,
+        [eventId]
+      );
+
+      const sold = Number(soldResult.rows[0]?.sold ?? 0);
+      const newAvailableSeats = payload.total_seats - sold;
+
+      if (newAvailableSeats < 0) {
+        throw createHttpError(
+          400,
+          "total_seats cannot be less than confirmed tickets already sold"
+        );
+      }
+
+      updates.push({ column: "available_seats", value: newAvailableSeats });
+    }
+
+    updates.push({ column: "updated_at", value: new Date().toISOString() });
+
+    const values: unknown[] = [];
+    const setClauses = updates.map((item, index) => {
+      values.push(item.value);
+      return `${item.column} = $${index + 1}`;
+    });
+
+    values.push(eventId);
+    const idPlaceholder = `$${values.length}`;
+
+    const updateResult = await client.query(
+      `
+      UPDATE events
+      SET ${setClauses.join(", ")}
+      WHERE id = ${idPlaceholder}
+      RETURNING *
+      `,
+      values
+    );
+
+    await client.query("COMMIT");
+    return updateResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+const deleteEvent = async (idParam: string, userId: number) => {
+  const eventId = parseEventId(idParam);
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const existingResult = await client.query(
+      `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
+      [eventId]
+    );
+
+    if (existingResult.rows.length === 0) {
+      throw createHttpError(404, "Event not found");
+    }
+
+    const existingEvent = existingResult.rows[0];
+
+    if (Number(existingEvent.organizer_id) !== Number(userId)) {
+      throw createHttpError(403, "Forbidden access");
+    }
+
+    const confirmedBookingResult = await client.query(
+      `
+      SELECT 1
+      FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed'
+      LIMIT 1
+      `,
+      [eventId]
+    );
+
+    if (confirmedBookingResult.rows.length > 0) {
+      throw createHttpError(
+        400,
+        "Cannot delete event with confirmed bookings"
+      );
+    }
+
+    await client.query(`DELETE FROM events WHERE id = $1`, [eventId]);
+
+    await client.query("COMMIT");
+    return null;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const eventService = {
   createEvent,
   getAllEvents,
   getEventById,
+  updateEvent,
+  deleteEvent,
 };
