@@ -9,6 +9,12 @@ const app = express()
 app.use(cors({origin: "http://localhost:4000/"}));
 app.use(express.json());
 app.use(express.urlencoded({extended :true}));
+app.get("/", (_req, res) => {
+  res.json({ success: true, message: "EventHive API is running" });
+});
+
+app.get("/favicon.ico", (_req, res) => res.status(204).end());
+
 app.use("/api/v1/auth/", authRouter);
 app.use("/api/v1/events/", eventRouter);
 app.use("/api/v1/bookings/", bookingRouter);
