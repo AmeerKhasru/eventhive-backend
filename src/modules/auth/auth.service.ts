@@ -1,7 +1,7 @@
-import { pool } from "../../config/db";
-import { jwtHelpers } from "../../utils/jwtHelpers";
-import { passwordHelpers } from "../../utils/passwordHelpers";
-import type { IUser } from "./auth.interface";
+import { pool } from "../../config/db.js";
+import { jwtHelpers } from "../../utils/jwtHelpers.js";
+import { passwordHelpers } from "../../utils/passwordHelpers.js";
+import type { IUser } from "./auth.interface.js";
 
 const createHttpError = (statusCode: number, message: string) => {
   const error = new Error(message) as Error & { statusCode: number };

@@ -1,7 +1,7 @@
-import app from "./app";
-import config from "./config";
-import { pool } from "./config/db";
-import { initDatabase } from "./config/initDb";
+import app from "./app.js";
+import config from "./config/index.js";
+import { pool } from "./config/db.js";
+import { initDatabase } from "./config/initDb.js";
 
 
 const startServer = async()=>{
@@ -23,3 +23,6 @@ const startServer = async()=>{
 
 };
 startServer();
+
+
+export default app;

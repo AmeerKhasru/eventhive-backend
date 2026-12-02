@@ -1,9 +1,9 @@
 import express from "express";
 import cors from "cors";
-import authRouter from "./modules/auth/auth.routes";
-import { errorHandler } from "./middleware/error.middleware";
-import { eventRouter } from "./modules/event/event.routes";
-import { bookingRouter } from './modules/booking/booking.routes';
+import authRouter from "./modules/auth/auth.routes.js";
+import { errorHandler } from "./middleware/error.middleware.js";
+import { eventRouter } from "./modules/event/event.routes.js";
+import { bookingRouter } from './modules/booking/booking.routes.js';
 
 const app = express()
 app.use(cors({origin: "http://localhost:4000/"}));

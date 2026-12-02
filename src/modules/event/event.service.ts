@@ -1,8 +1,8 @@
-import { pool } from "../../config/db";
+import { pool } from "../../config/db.js";
 import type {
   ICreateEventPayload,
   IUpdateEventPayload,
-} from "./event.interface";
+} from "./event.interface.js";
 
 const createHttpError = (statusCode: number, message: string) => {
   const error = new Error(message) as Error & { statusCode: number };

@@ -1,5 +1,5 @@
-import { pool } from "../../config/db";
-import type { ICreateBookingPayload } from "./booking.interface";
+import { pool } from "../../config/db.js";
+import type { ICreateBookingPayload } from "./booking.interface.js";
 
 const createHttpError = (statusCode: number, message: string) => {
   const error = new Error(message) as Error & { statusCode: number };
