@@ -2,6 +2,8 @@
 
 A RESTful event management and ticket booking backend built with **Node.js**, **Express**, **TypeScript**, native **`pg` Pool**, and **PostgreSQL**. It features JWT authentication, role-based access control (`attendee` and `organizer`), transactional seat locking, seat adjustment on event updates, and booking cancellation with seat restoration.
 
+**Live URL:** `https://vercel.com/muhammad-amir-khasrus-projects/eventhive-backend`
+
 ---
 
 ## Features
@@ -110,3 +112,5 @@ npm start        # Run built production bundle
    vercel login
    vercel --prod
    ```
+
+**Live Deployment:** `https://your-project-name.vercel.app`
